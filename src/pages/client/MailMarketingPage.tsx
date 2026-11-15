@@ -10,12 +10,13 @@ import {
     ChevronRight, TrendingUp, MousePointer, Eye
 } from 'lucide-react';
 import MailCampaignModal from '../../components/mail/MailCampaignModal';
+import MailDashboard from '../../components/mail/MailDashboard';
 import MailTemplateEditor from '../../components/mail/MailTemplateEditor';
 import MailFlowBuilder, { type MailFlow, type FlowData } from '../../components/mail/MailFlowBuilder';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-type View = 'campagne' | 'template' | 'automazioni' | 'impostazioni';
+type View = 'dashboard' | 'campagne' | 'template' | 'automazioni' | 'impostazioni';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -493,6 +494,7 @@ const MailMarketingPage: React.FC = () => {
                         <p className="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider px-3 mb-2">Mail Marketing</p>
                     </div>
 
+                    <NavItem icon={<BarChart2 size={16} />} label="Dashboard" active={activeView === 'dashboard'} onClick={() => setActiveView('dashboard')} />
                     <NavItem icon={<Send size={16} />} label="Campagne" active={activeView === 'campagne'} onClick={() => setActiveView('campagne')} badge={totalSent > 0 ? String(totalSent) : undefined} />
                     <NavItem icon={<FileText size={16} />} label="Template" active={activeView === 'template'} onClick={() => setActiveView('template')} badge={templates.length > 0 ? String(templates.length) : undefined} />
                     <NavItem icon={<Zap size={16} />} label="Automazioni" active={activeView === 'automazioni'} onClick={() => setActiveView('automazioni')} badge={flows.filter(f => f.active).length > 0 ? String(flows.filter(f => f.active).length) : undefined} />
@@ -513,6 +515,11 @@ const MailMarketingPage: React.FC = () => {
 
                 {/* ── Main content ── */}
                 <main className="flex-1 min-w-0 space-y-5">
+
+                    {/* ═══════════════ DASHBOARD ═══════════════ */}
+                    {activeView === 'dashboard' && client && (
+                        <MailDashboard clientId={client.id} campaigns={campaigns} templates={templates} />
+                    )}
 
                     {/* ═══════════════ CAMPAGNE ═══════════════ */}
                     {activeView === 'campagne' && (

@@ -181,6 +181,43 @@ export async function getMailUnsubscribedEmails(clientId: string): Promise<strin
     return (data || []).map((r: any) => String(r.email).toLowerCase());
 }
 
+export interface MailDashboardRecipient {
+    campaign_id: string;
+    status: MailCampaignRecipient['status'];
+    sent_at: string | null;
+    opened_at: string | null;
+    clicked_at: string | null;
+    created_at: string;
+}
+
+// Dati grezzi per la dashboard Mail Marketing: esito di ogni invio campagna + date di disiscrizione
+export async function getMailDashboardData(clientId: string): Promise<{ recipients: MailDashboardRecipient[]; unsubscribedAt: string[] }> {
+    const [recipientsRes, unsubRes] = await Promise.all([
+        supabase
+            .from('mail_campaign_recipients')
+            .select('campaign_id, status, sent_at, opened_at, clicked_at, created_at, mail_campaigns!inner(client_id)')
+            .eq('mail_campaigns.client_id', clientId),
+        supabase
+            .from('mail_unsubscribes')
+            .select('unsubscribed_at')
+            .eq('client_id', clientId),
+    ]);
+
+    if (recipientsRes.error) throw new Error(recipientsRes.error.message);
+    if (unsubRes.error) throw new Error(unsubRes.error.message);
+    return {
+        recipients: (recipientsRes.data || []).map((r: any) => ({
+            campaign_id: r.campaign_id,
+            status: r.status,
+            sent_at: r.sent_at,
+            opened_at: r.opened_at ?? null,
+            clicked_at: r.clicked_at ?? null,
+            created_at: r.created_at,
+        })),
+        unsubscribedAt: (unsubRes.data || []).map((u: any) => u.unsubscribed_at).filter(Boolean),
+    };
+}
+
 // Storico invii campagne per tutte le lead di un cliente (per mostrare chi ha già ricevuto mail)
 export async function getLeadMailHistory(clientId: string): Promise<LeadMailHistoryEntry[]> {
     const { data, error } = await supabase
