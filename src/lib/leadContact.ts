@@ -25,3 +25,23 @@ export function findLeadPhone(data: Record<string, unknown> | null | undefined):
     const entries = Object.entries(data || {}).map(([k, v]) => [k, String(v ?? '').trim()] as const);
     return entries.find(([key, value]) => PHONE_KEY_REGEX.test(key) && (value.match(/\d/g) || []).length >= 6)?.[1] || '';
 }
+
+// Nome: ogni integrazione lo chiama diversamente ("nome" nei form Tilda, "nome_e_cognome" nei
+// moduli Facebook, "full_name"...). Il campo "nome" ha la precedenza, così le lead esistenti
+// mostrano esattamente lo stesso valore di prima.
+const NAME_EXACT_KEYS = ['nome', 'name', 'nome_e_cognome', 'nome_cognome', 'nome_completo', 'full_name', 'fullname'];
+// Campi che contengono "nome"/"name" ma non sono il nome della persona
+const NAME_EXCLUDED_KEY_REGEX = /utente|user|instagram|azienda|company|attivit|sito|web|brand|campaign|campagna|adset|ad_name|form/i;
+
+export function findLeadName(data: Record<string, unknown> | null | undefined): string {
+    const entries = Object.entries(data || {}).map(([k, v]) => [k, String(v ?? '').trim()] as const);
+    const get = (key: string) => entries.find(([k, v]) => k.toLowerCase() === key && v)?.[1] || '';
+    for (const key of NAME_EXACT_KEYS) {
+        const value = get(key);
+        if (value) return value;
+    }
+    const first = get('first_name') || get('nome_proprio');
+    const last = get('last_name') || get('cognome');
+    if (first || last) return [first, last].filter(Boolean).join(' ');
+    return entries.find(([k, v]) => /nome|name/i.test(k) && !NAME_EXCLUDED_KEY_REGEX.test(k) && v)?.[1] || '';
+}

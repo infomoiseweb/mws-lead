@@ -7,6 +7,7 @@ import type { Client } from '../../types';
 import StatCard from '@components/dashboard/StatCard';
 import { StatusDonutChart, MonthlyTrendChart } from '@components/dashboard/OverviewCharts';
 import DateRangeFilter from '@components/ui/DateRangeFilter';
+import RefreshButton from '@components/ui/RefreshButton';
 
 const NET_REVENUE_KEY = 'overview_show_net_revenue';
 
@@ -21,6 +22,10 @@ const ClientOverview: React.FC = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [dateRange, setDateRange] = useState<{ start: Date | null; end: Date | null }>({ start: null, end: null });
     const [showNet, setShowNet] = useState<boolean>(() => localStorage.getItem(NET_REVENUE_KEY) === 'true');
+    // Incrementato dal pulsante Aggiorna: rilancia il caricamento senza mostrare lo spinner a pagina intera
+    const [reloadKey, setReloadKey] = useState(0);
+    const [isRefreshing, setIsRefreshing] = useState(false);
+    const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
     const toggleNet = () => setShowNet(prev => {
         const next = !prev;
@@ -35,14 +40,17 @@ const ClientOverview: React.FC = () => {
             .then(async data => {
                 if (!mounted) return;
                 setClient(data);
+                setLastUpdated(new Date());
                 if (data?.installments_enabled) {
                     const ir = await ApiService.getInstallmentRevenueByMonth(data.id).catch(() => []);
                     if (mounted) setInstallmentRevenue(ir);
                 }
             })
-            .finally(() => { if (mounted) setIsLoading(false); });
+            .finally(() => { if (mounted) { setIsLoading(false); setIsRefreshing(false); } });
         return () => { mounted = false; };
-    }, [userId]);
+    }, [userId, reloadKey]);
+
+    const handleRefresh = () => { setIsRefreshing(true); setReloadKey(k => k + 1); };
 
     const stats = useMemo(() => {
         const inRange = (dateStr: string) => {
@@ -98,7 +106,7 @@ const ClientOverview: React.FC = () => {
                     <h1 className="text-2xl font-bold text-slate-800 dark:text-white">{t('overview.title')}</h1>
                     <p className="text-sm text-slate-500 dark:text-slate-400">{t('overview.client_subtitle')}</p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                     <button
                         onClick={toggleNet}
                         title={showNet ? 'Mostra fatturato lordo' : 'Mostra fatturato netto'}
@@ -111,6 +119,7 @@ const ClientOverview: React.FC = () => {
                         {showNet ? <EyeOff size={13} /> : <Eye size={13} />}
                         Netto
                     </button>
+                    <RefreshButton onClick={handleRefresh} isRefreshing={isRefreshing} lastUpdated={lastUpdated} />
                     <DateRangeFilter onDateChange={(range) => setDateRange(range as { start: Date | null; end: Date | null })} />
                 </div>
             </div>

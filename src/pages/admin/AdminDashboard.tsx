@@ -15,7 +15,7 @@ import FormGenerator from '@components/ui/FormGenerator';
 import LiveOverview from '@components/analytics/LiveOverview';
 import { useAuth } from '@contexts/AuthContext';
 import SavedFormsModule from '@components/ui/SavedFormsModule';
-import { findLeadPhone } from '@lib/leadContact';
+import { findLeadPhone, findLeadName } from '@lib/leadContact';
 
 // Funzione di copia robusta con fallback
 const copyTextToClipboard = async (text: string): Promise<boolean> => {
@@ -1698,7 +1698,7 @@ const AdminDashboard: React.FC = () => {
                                                     />
                                                 </td>
                                                 <td className="px-6 py-4 whitespace-nowrap text-sm border-b border-slate-200 dark:border-slate-700 cursor-pointer" onClick={() => handleViewLeadDetails(lead, client)}>
-                                                    <div className={`font-semibold text-slate-900 dark:text-white ${lead.status === 'Nuovo' ? 'border-l-4 border-primary-500 pl-2 -ml-2' : ''}`}>{lead.data.nome || 'N/D'}</div>
+                                                    <div className={`font-semibold text-slate-900 dark:text-white ${lead.status === 'Nuovo' ? 'border-l-4 border-primary-500 pl-2 -ml-2' : ''}`}>{findLeadName(lead.data) || 'N/D'}</div>
                                                 </td>
                                                 {filterClientId === 'all' && <td className="px-6 py-4 whitespace-nowrap text-sm border-b border-slate-200 dark:border-slate-700 text-slate-600 dark:text-gray-300 cursor-pointer" onClick={() => handleViewLeadDetails(lead, client)}>{client.name}</td>}
                                                 <td className="px-6 py-4 whitespace-nowrap text-sm border-b border-slate-200 dark:border-slate-700 text-slate-600 dark:text-gray-300 cursor-pointer" onClick={() => handleViewLeadDetails(lead, client)}>{lead.service || 'N/D'}</td>
@@ -1743,7 +1743,7 @@ const AdminDashboard: React.FC = () => {
                                     <div key={lead.id} onClick={() => handleViewLeadDetails(lead, client)} className={`p-4 rounded-lg shadow border ${lead.status === 'Nuovo' ? 'border-l-4 border-primary-500' : ''} bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 space-y-3`}>
                                         <div className="flex justify-between items-start">
                                             <div>
-                                                <div className="font-bold text-slate-900 dark:text-white">{lead.data.nome || 'N/D'}</div>
+                                                <div className="font-bold text-slate-900 dark:text-white">{findLeadName(lead.data) || 'N/D'}</div>
                                                 <div className="text-xs text-gray-500 dark:text-gray-400">{client.name}</div>
                                             </div>
                                             <button onClick={(e) => { e.stopPropagation(); handleDeleteLead(client.id, lead.id); }} className="text-gray-400 hover:text-red-500 p-1"><Trash2 size={16}/></button>

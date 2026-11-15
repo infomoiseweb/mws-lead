@@ -124,9 +124,21 @@ export function findLeadEmail(data: Record<string, string>): string | null {
     return byValue ? byValue[1] : null;
 }
 
+// Stessa logica di src/lib/leadContact.ts: "nome" ha la precedenza, poi le varianti delle
+// integrazioni ("nome_e_cognome" dei moduli Facebook, "full_name"...), escludendo campi come
+// "nome_utente_instagram" che contengono "nome" ma non sono il nome della persona.
+const NAME_EXACT_KEYS = ['nome', 'name', 'nome_e_cognome', 'nome_cognome', 'nome_completo', 'full_name', 'fullname'];
+const NAME_EXCLUDED_KEY_REGEX = /utente|user|instagram|azienda|company|attivit|sito|web|brand|campaign|campagna|adset|ad_name|form/i;
+
 export function findLeadName(data: Record<string, string>): string {
-    for (const [key, value] of Object.entries(data || {})) {
-        if (/nome|name/i.test(key) && value) return value.trim();
+    const entries = Object.entries(data || {}).map(([k, v]) => [k, String(v ?? '').trim()] as const);
+    const get = (key: string) => entries.find(([k, v]) => k.toLowerCase() === key && v)?.[1] || '';
+    for (const key of NAME_EXACT_KEYS) {
+        const value = get(key);
+        if (value) return value;
     }
-    return '';
+    const first = get('first_name') || get('nome_proprio');
+    const last = get('last_name') || get('cognome');
+    if (first || last) return [first, last].filter(Boolean).join(' ');
+    return entries.find(([k, v]) => /nome|name/i.test(k) && !NAME_EXCLUDED_KEY_REGEX.test(k) && v)?.[1] || '';
 }

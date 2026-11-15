@@ -3,6 +3,7 @@ import Modal from '@components/ui/Modal';
 import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
 import type { Appointment, CalendarAppointment } from '../types';
+import { findLeadName } from '@lib/leadContact';
 
 interface AppointmentFormModalProps {
     isOpen: boolean;
@@ -27,7 +28,7 @@ const AppointmentFormModal: React.FC<AppointmentFormModalProps> = ({ isOpen, onC
     useEffect(() => {
         if (isOpen) {
             if (isEditing && appointmentToEdit) {
-                setTitle(appointmentToEdit.title || (appointmentToEdit.leads?.data?.nome || ''));
+                setTitle(appointmentToEdit.title || findLeadName(appointmentToEdit.leads?.data));
                 setDate(appointmentToEdit.appointment_date);
                 setTime(appointmentToEdit.appointment_time);
                 setDuration(String(appointmentToEdit.duration_hours));

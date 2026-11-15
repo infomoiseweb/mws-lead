@@ -11,7 +11,7 @@ import QuoteDetailModal from '@components/quote/QuoteDetailModal';
 import AppointmentsMap from './AppointmentsMap';
 import { geocodeAddress } from '@lib/geocoding';
 import { useLeadDistance } from '@hooks/useLeadDistance';
-import { findLeadEmail, findLeadPhone } from '@lib/leadContact';
+import { findLeadEmail, findLeadPhone, findLeadName } from '@lib/leadContact';
 import { PaymentPlanModal } from './PaymentPlanModal';
 import LeadStatusHistory from './LeadStatusHistory';
 
@@ -285,7 +285,7 @@ Buona giornata!`
 function substituteTemplateVars(body: string, lead: { data: Record<string, string>; service?: string; created_at: string }): string {
     let result = body;
     // Standard vars
-    result = result.replace(/\{\{nome\}\}/g, lead.data.nome || lead.data.name || '');
+    result = result.replace(/\{\{nome\}\}/g, findLeadName(lead.data));
     result = result.replace(/\{\{telefono\}\}/g, findLeadPhone(lead.data));
     result = result.replace(/\{\{email\}\}/g, findLeadEmail(lead.data));
     result = result.replace(/\{\{servizio\}\}/g, lead.service || '');
@@ -1980,7 +1980,7 @@ const LeadDetailModal: React.FC<LeadDetailModalProps> = ({ isOpen, onClose, lead
             <Modal
                 isOpen={isOpen}
                 onClose={onClose}
-                title={`${t('component_leadDetailModal.title', { name: lead.data.nome || 'N/D' })}`}
+                title={`${t('component_leadDetailModal.title', { name: findLeadName(lead.data) || 'N/D' })}`}
                 size="extra-large"
                 footer={
                     <div className="flex justify-between items-center">

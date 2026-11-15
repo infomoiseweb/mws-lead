@@ -4,6 +4,7 @@ import { ChevronDown, ChevronUp } from 'lucide-react';
 import LiveOverviewChart from './LiveOverviewChart';
 import LeadPerformanceChart from '@components/lead/LeadPerformanceChart';
 import { useTranslation } from 'react-i18next';
+import { findLeadName } from '@lib/leadContact';
 
 const statusColors: Record<Lead['status'], string> = {
     'Nuovo': 'bg-slate-500 dark:bg-slate-600 text-white',
@@ -121,7 +122,7 @@ const LiveOverview: React.FC<{
                                                 <div id={`leads-for-${item.groupName}-${status}`} className="pb-2 pl-2 space-y-2 max-h-60 overflow-y-auto">
                                                     {leadsInStatus.map(lead => (
                                                         <div key={lead.id} className="text-xs p-2 bg-slate-100 dark:bg-slate-800 rounded-md">
-                                                            <p className="font-medium text-slate-800 dark:text-gray-200">{lead.data.nome || t('na')}</p>
+                                                            <p className="font-medium text-slate-800 dark:text-gray-200">{findLeadName(lead.data) || t('na')}</p>
                                                             <p className="text-slate-500 dark:text-gray-400">{new Date(lead.created_at).toLocaleDateString('it-IT')}</p>
                                                             {groupBy === 'client' && <p className="text-slate-500 dark:text-gray-400">{lead.service || t('na')}</p>}
                                                             {groupBy === 'service' && <p className="text-slate-500 dark:text-gray-400">{clients.find(c => c.id === lead.client_id)?.name || ''}</p>}

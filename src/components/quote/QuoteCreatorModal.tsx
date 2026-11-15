@@ -6,7 +6,7 @@ import { Plus, Trash2, Save, Loader2, X, ChevronDown, ChevronRight, User, Phone,
 import { incrementQuoteNumber } from '@lib/quoteNumbering';
 import QuotePreviewDocument from './QuotePreviewDocument';
 import { useLeadDistance } from '@hooks/useLeadDistance';
-import { findLeadEmail, findLeadPhone } from '@lib/leadContact';
+import { findLeadEmail, findLeadPhone, findLeadName } from '@lib/leadContact';
 
 interface QuoteCreatorModalProps {
     isOpen: boolean;
@@ -153,7 +153,7 @@ const QuoteCreatorModal: React.FC<QuoteCreatorModalProps> = ({ isOpen, onClose, 
                 const expirationDate = new Date();
                 expirationDate.setDate(expirationDate.getDate() + validityDays);
                 setDueDate(expirationDate.toISOString().split('T')[0]);
-                setRecipientName(lead.data.nome || '');
+                setRecipientName(findLeadName(lead.data));
                 // Mostra solo i campi veicolo che il lead possiede effettivamente
                 // (rilevanti per clienti tipo officine, non per tutti i clienti)
                 const vehicleFieldDefs: { label: string; keys: string[] }[] = [
@@ -406,12 +406,12 @@ const QuoteCreatorModal: React.FC<QuoteCreatorModalProps> = ({ isOpen, onClose, 
                         </div>
                         {leftTab === 'lead' ? (
                         <div className="space-y-2.5">
-                            {lead.data.nome && (
+                            {findLeadName(lead.data) && (
                                 <div className="flex items-start gap-2">
                                     <User size={14} className="mt-0.5 text-slate-400 dark:text-gray-500 shrink-0" />
                                     <div className="min-w-0">
                                         <p className="text-xs text-slate-500 dark:text-gray-400">Nome</p>
-                                        <p className="text-sm font-semibold text-slate-800 dark:text-white break-words">{lead.data.nome}</p>
+                                        <p className="text-sm font-semibold text-slate-800 dark:text-white break-words">{findLeadName(lead.data)}</p>
                                     </div>
                                 </div>
                             )}

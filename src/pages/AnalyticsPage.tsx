@@ -5,6 +5,7 @@ import type { Client, Lead, AdSpend } from '../types';
 import { DollarSign, Trophy, Percent, FilterX, BarChart3, RefreshCw, MinusCircle, TrendingUp } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import DateRangeFilter from '@components/ui/DateRangeFilter';
+import { findLeadName } from '@lib/leadContact';
 
 const statusOrder: Lead['status'][] = ['Nuovo', 'Contattato', 'In Lavorazione', 'Preventivo Inviato', 'Preventivo Accettato', 'Preventivo Rifiutato', 'Vinto', 'Perso'];
 
@@ -327,7 +328,7 @@ const AnalyticsPage: React.FC = () => {
                                         {analyticsData.wonLeadsDetails.map(lead => (
                                             <tr key={lead.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
                                                 {isAdmin && <td className="px-6 py-4 whitespace-nowrap font-medium text-slate-900 dark:text-white">{allClients.find(c=>c.id === lead.client_id)?.name}</td>}
-                                                <td className="px-6 py-4 whitespace-nowrap text-slate-600 dark:text-gray-300">{lead.data.nome}</td>
+                                                <td className="px-6 py-4 whitespace-nowrap text-slate-600 dark:text-gray-300">{findLeadName(lead.data)}</td>
                                                 <td className="px-6 py-4 whitespace-nowrap text-slate-600 dark:text-gray-300">{lead.service}</td>
                                                 <td className="px-6 py-4 whitespace-nowrap font-semibold text-green-600 dark:text-green-400">{formatCurrency(lead.value || 0)}</td>
                                                 <td className="px-6 py-4 whitespace-nowrap text-slate-500 dark:text-gray-400">{new Date(lead.data._revenue_attribution_date || lead.created_at).toLocaleDateString('it-IT')}</td>

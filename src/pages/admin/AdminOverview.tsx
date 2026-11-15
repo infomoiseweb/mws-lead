@@ -6,6 +6,7 @@ import type { Client, Lead } from '../../types';
 import StatCard from '@components/dashboard/StatCard';
 import { StatusDonutChart, MonthlyTrendChart, ClientBarChart } from '@components/dashboard/OverviewCharts';
 import DateRangeFilter from '@components/ui/DateRangeFilter';
+import RefreshButton from '@components/ui/RefreshButton';
 
 const formatCurrency = (value: number) =>
     new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(value);
@@ -16,6 +17,10 @@ const AdminOverview: React.FC = () => {
     const [installmentRevenue, setInstallmentRevenue] = useState<{ month: string; total_paid: number }[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [dateRange, setDateRange] = useState<{ start: Date | null; end: Date | null }>({ start: null, end: null });
+    // Incrementato dal pulsante Aggiorna: rilancia il caricamento senza mostrare lo spinner a pagina intera
+    const [reloadKey, setReloadKey] = useState(0);
+    const [isRefreshing, setIsRefreshing] = useState(false);
+    const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
     useEffect(() => {
         let mounted = true;
@@ -26,9 +31,12 @@ const AdminOverview: React.FC = () => {
             if (!mounted) return;
             setClients(data);
             setInstallmentRevenue(ir);
-        }).finally(() => { if (mounted) setIsLoading(false); });
+            setLastUpdated(new Date());
+        }).finally(() => { if (mounted) { setIsLoading(false); setIsRefreshing(false); } });
         return () => { mounted = false; };
-    }, []);
+    }, [reloadKey]);
+
+    const handleRefresh = () => { setIsRefreshing(true); setReloadKey(k => k + 1); };
 
     const stats = useMemo(() => {
         const inRange = (dateStr: string) => {
@@ -78,7 +86,10 @@ const AdminOverview: React.FC = () => {
                     <h1 className="text-2xl font-bold text-slate-800 dark:text-white">{t('overview.title')}</h1>
                     <p className="text-sm text-slate-500 dark:text-slate-400">{t('overview.admin_subtitle')}</p>
                 </div>
-                <DateRangeFilter onDateChange={(range) => setDateRange(range as { start: Date | null; end: Date | null })} />
+                <div className="flex flex-wrap items-center gap-2">
+                    <RefreshButton onClick={handleRefresh} isRefreshing={isRefreshing} lastUpdated={lastUpdated} />
+                    <DateRangeFilter onDateChange={(range) => setDateRange(range as { start: Date | null; end: Date | null })} />
+                </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

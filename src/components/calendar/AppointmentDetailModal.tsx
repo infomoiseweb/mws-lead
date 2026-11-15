@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Calendar, Clock, User, Briefcase, Info, Phone, Copy, Check, Hash, FileText, Loader2, Edit, Trash2, Save, X, ChevronDown } from 'lucide-react';
 import * as ApiService from '@api';
 import QuoteCreatorModal from '@components/quote/QuoteCreatorModal';
-import { findLeadEmail, findLeadPhone } from '@lib/leadContact';
+import { findLeadEmail, findLeadPhone, findLeadName } from '@lib/leadContact';
 
 const copyTextToClipboard = async (text: string): Promise<boolean> => {
     if (navigator.clipboard && window.isSecureContext) {
@@ -158,7 +158,7 @@ const AppointmentDetailModal: React.FC<AppointmentDetailModalProps> = ({ isOpen,
 
     const resetFormState = useCallback(() => {
         if (appointment) {
-            setTitle(appointment.title || (appointment.leads?.data?.nome || ''));
+            setTitle(appointment.title || findLeadName(appointment.leads?.data));
             setDate(appointment.appointment_date);
             setTime(appointment.appointment_time);
             setDuration(String(appointment.duration_hours));
@@ -474,7 +474,7 @@ const AppointmentDetailModal: React.FC<AppointmentDetailModalProps> = ({ isOpen,
                     {!isGeneralAppointment && lead && (
                         <>
                             <DetailSection title={t('appointment_detail_modal.lead_info')} icon={<User size={18} className="text-primary-500" />}>
-                                <DetailRow label={t('appointment_detail_modal.lead_name')} value={lead.data?.nome || t('na')} />
+                                <DetailRow label={t('appointment_detail_modal.lead_name')} value={findLeadName(lead.data) || t('na')} />
                                 {isAdmin && <DetailRow label={t('appointment_detail_modal.client_name')} value={client?.name || t('na')} />}
                                 <DetailRow label={t('service')} value={lead.service || t('na')} />
                                 <DetailRow label="Targa" value={lead.data?.targa || t('na')} />

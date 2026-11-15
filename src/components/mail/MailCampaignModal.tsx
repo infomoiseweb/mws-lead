@@ -2,7 +2,7 @@ import React, { useEffect, useState, useMemo } from 'react';
 import * as ApiService from '@api';
 import { supabase } from '../../lib/supabase';
 import { calculateDistanceKm } from '@lib/distance';
-import { findLeadEmail, findLeadPhone } from '@lib/leadContact';
+import { findLeadEmail, findLeadPhone, findLeadName } from '@lib/leadContact';
 import type { Client, MailCampaign, MailTemplate, Lead } from '../../types';
 import {
     X, Loader2, Send, Clock, Calendar, Zap, Search, Check,
@@ -361,7 +361,7 @@ const MailCampaignModal: React.FC<Props> = ({ isOpen, onClose, campaign, client,
     if (!isOpen) return null;
 
     const leadName = (l: Lead) =>
-        l.data?.nome || l.data?.name || l.data?.Name || l.data?.cognome || '—';
+        findLeadName(l.data) || '—';
     const leadEmail = (l: Lead) => findLeadEmail(l.data);
     const leadPhone = (l: Lead) => findLeadPhone(l.data);
     const formatShortDate = (iso: string) =>

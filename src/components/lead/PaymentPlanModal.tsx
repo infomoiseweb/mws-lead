@@ -11,6 +11,7 @@ import {
     getQuotesForLead,
 } from '@api/index';
 import type { PaymentPlan, Installment, Lead, Client, Quote } from '../../types';
+import { findLeadName } from '@lib/leadContact';
 
 interface Props {
     lead: Lead;
@@ -215,7 +216,7 @@ export const PaymentPlanModal: React.FC<Props> = ({ lead, client, onClose }) => 
                     <div>
                         <h2 className="text-lg font-semibold text-slate-800 dark:text-gray-100">Piano rate</h2>
                         <p className="text-xs text-slate-500 dark:text-gray-400 mt-0.5">
-                            {lead.data?.['Nome'] || lead.data?.['nome'] || lead.id.slice(0, 8)}
+                            {findLeadName(lead.data) || lead.id.slice(0, 8)}
                         </p>
                     </div>
                     <button onClick={onClose} className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-400">

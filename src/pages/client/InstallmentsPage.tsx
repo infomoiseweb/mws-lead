@@ -7,6 +7,7 @@ import {
 import { getPaymentPlans, markInstallmentPaid, getInstallmentRevenueByMonth, getInstallmentForecast } from '@api/index';
 import type { PaymentPlan, Installment } from '../../types';
 import StatCard from '@components/dashboard/StatCard';
+import { findLeadName } from '@lib/leadContact';
 
 /* ─── Helpers ──────────────────────────────────────────────── */
 const fmt = (n: number) => n.toLocaleString('it-IT', { style: 'currency', currency: 'EUR' });
@@ -84,7 +85,7 @@ const PlanCard: React.FC<{ plan: PaymentPlan; onToggle: (inst: Installment) => v
     const nextDue = upcomingList[0];
 
     const rawData = (plan as any).leads?.data;
-    const leadName = rawData ? (rawData['Nome'] || rawData['nome'] || rawData['name'] || Object.values(rawData)[0] || '—') : '—';
+    const leadName = rawData ? (findLeadName(rawData) || Object.values(rawData)[0] || '—') : '—';
     const leadService = (plan as any).leads?.service || '';
 
     return (

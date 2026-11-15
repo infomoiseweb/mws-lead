@@ -11,6 +11,7 @@ import QuoteCreatorModal from '@components/quote/QuoteCreatorModal';
 import Modal from '@components/ui/Modal';
 import Pagination from '@components/ui/Pagination';
 import QuoteSettingsEditor from '@components/ui/QuoteSettingsEditor';
+import { findLeadName } from '@lib/leadContact';
 
 const quoteStatusColors: Record<Quote['status'], string> = {
     'draft': 'bg-slate-400 dark:bg-slate-500 text-white',
@@ -377,7 +378,7 @@ const QuotesPage: React.FC = () => {
                                         <tr key={quote.id} className="transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50">
                                             <td className="px-6 py-4 font-medium text-slate-900 dark:text-white">{quote.quote_number_display || quote.id.substring(0,8)}</td>
                                             {isAdmin && <td className="px-6 py-4 text-slate-600 dark:text-gray-300">{quote.clients?.name}</td>}
-                                            <td className="px-6 py-4 text-slate-600 dark:text-gray-300">{quote.leads?.data?.nome}</td>
+                                            <td className="px-6 py-4 text-slate-600 dark:text-gray-300">{findLeadName(quote.leads?.data)}</td>
                                             <td className="px-6 py-4 text-slate-600 dark:text-gray-300">{new Date(quote.quote_date + 'T00:00:00').toLocaleDateString('it-IT')}</td>
                                             <td className="px-6 py-4 font-semibold text-green-600 dark:text-green-400">{formatCurrency(quote.total_amount)}</td>
                                             <td className="px-6 py-4 w-40">
@@ -421,7 +422,7 @@ const QuotesPage: React.FC = () => {
                                         </div>
                                         <div className="text-sm text-slate-600 dark:text-gray-300 space-y-1 pt-2 mt-2 border-t border-slate-200 dark:border-slate-700">
                                             {isAdmin && <div className="flex text-xs"><span className="w-1/3 text-gray-500">Cliente:</span><span className="w-2/3 font-medium">{quote.clients?.name}</span></div>}
-                                            <div className="flex text-xs"><span className="w-1/3 text-gray-500">Lead:</span><span className="w-2/3 font-medium">{quote.leads?.data?.nome}</span></div>
+                                            <div className="flex text-xs"><span className="w-1/3 text-gray-500">Lead:</span><span className="w-2/3 font-medium">{findLeadName(quote.leads?.data)}</span></div>
                                         </div>
                                         <div className="flex justify-between items-center mt-2 pt-2 border-t border-slate-200 dark:border-slate-700">
                                             <div className="w-32">

@@ -6,6 +6,7 @@ import { Calendar as CalendarIcon, Loader2, ChevronLeft, ChevronRight, AlertTria
 import { useTranslation } from 'react-i18next';
 import AppointmentDetailModal from '@components/calendar/AppointmentDetailModal';
 import AppointmentFormModal from '@components/calendar/AppointmentFormModal';
+import { findLeadName } from '@lib/leadContact';
 
 type CalendarView = 'month' | 'week' | 'day';
 
@@ -236,7 +237,7 @@ const CalendarPage: React.FC = () => {
                             <div className="mt-1 space-y-1">
                                 {dayAppointments.map(app => (
                                     <button key={app.id} onClick={() => handleViewDetails(app)} className="w-full text-left text-xs p-1 rounded bg-primary-100 dark:bg-primary-500/20 text-primary-800 dark:text-primary-300 hover:bg-primary-200 dark:hover:bg-primary-500/30 truncate">
-                                        <span className="font-bold">{app.appointment_time}</span> {app.leads?.data?.nome || app.title}
+                                        <span className="font-bold">{app.appointment_time}</span> {findLeadName(app.leads?.data) || app.title}
                                     </button>
                                 ))}
                             </div>
@@ -289,7 +290,7 @@ const CalendarPage: React.FC = () => {
                                 {dayAppointments.length > 0 ? dayAppointments.map(app => (
                                     <button key={app.id} onClick={() => handleViewDetails(app)} className="w-full text-left p-2 rounded bg-primary-100 dark:bg-primary-500/20 text-primary-800 dark:text-primary-300 hover:bg-primary-200 dark:hover:bg-primary-500/30 transition-colors">
                                         <p className="font-bold text-sm">{app.appointment_time}</p>
-                                        <p className="text-xs truncate" title={app.leads?.data?.nome || app.title || t('na')}>{app.leads?.data?.nome || app.title || t('na')}</p>
+                                        <p className="text-xs truncate" title={findLeadName(app.leads?.data) || app.title || t('na')}>{findLeadName(app.leads?.data) || app.title || t('na')}</p>
                                         {isAdmin && app.clients?.name && <p className="text-xs text-slate-500 truncate" title={app.clients?.name}>{app.clients?.name}</p>}
                                     </button>
                                 )) : (
@@ -319,7 +320,7 @@ const CalendarPage: React.FC = () => {
                             </div>
                             <div className="h-10 w-px bg-slate-300 dark:bg-slate-600 mx-4"></div>
                             <div className="flex-1 min-w-0">
-                                <p className="font-semibold text-slate-900 dark:text-white truncate">{app.leads?.data?.nome || app.title || t('na')}</p>
+                                <p className="font-semibold text-slate-900 dark:text-white truncate">{findLeadName(app.leads?.data) || app.title || t('na')}</p>
                                 {user?.role === 'admin' && app.clients?.name && <p className="text-xs text-slate-500 dark:text-gray-400">{app.clients?.name}</p>}
                             </div>
                             <ChevronRight className="w-5 h-5 text-slate-400 dark:text-gray-500 ml-2 flex-shrink-0"/>
