@@ -18,6 +18,7 @@ import Pagination from '@components/ui/Pagination';
 import LiveOverview from '@components/analytics/LiveOverview';
 import { ClientIntegrations } from '@components/ui/ClientIntegrations';
 import ConfirmModal from '@components/ui/ConfirmModal';
+import { findLeadName, findLeadEmail, findLeadPhone } from '@lib/leadContact';
 
 const statusColors: Record<Lead['status'], string> = {
     'Nuovo': 'bg-slate-500 dark:bg-slate-600 text-white',
@@ -414,6 +415,10 @@ const ClientDashboard: React.FC = () => {
     // Campi tecnici da non mostrare mai come colonna
     const TECHNICAL_FIELDS = ['ip_address', 'user_agent', '_is_historical', '_revenue_attribution_date'];
 
+    const NAME_COLUMNS = ['nome', 'name', 'nomeecognome', 'nomecompleto', 'fullname'];
+    const EMAIL_COLUMNS = ['email', 'mail', 'e-mail'];
+    const PHONE_COLUMNS = ['telefono', 'phone', 'numeroditelefono', 'cellulare'];
+
     // Normalizza un nome campo per confronti case/spazi/underscore-insensitive
     // (es. "Cognome" e "cognome" o "tipo_di_richiesta" e "Tipo di richiesta" sono lo stesso campo)
     const normalizeFieldKey = (key: string) => key.toLowerCase().trim().replace(/[\s_]+/g, '');
@@ -434,6 +439,14 @@ const ClientDashboard: React.FC = () => {
                 fallback = v;
                 fallbackSet = true;
             }
+        }
+        // Colonne base (nome/email/telefono): ogni integrazione le chiama diversamente
+        // ("nome_e_cognome" nei moduli Facebook, "e-mail", "numero_di_telefono"...).
+        // Solo se il campo esatto è vuoto, così le lead che lo hanno mostrano lo stesso valore di prima.
+        if (fallback === undefined || fallback === null || fallback === '') {
+            if (NAME_COLUMNS.includes(norm)) return findLeadName(data) || fallback;
+            if (EMAIL_COLUMNS.includes(norm)) return findLeadEmail(data) || fallback;
+            if (PHONE_COLUMNS.includes(norm)) return findLeadPhone(data) || fallback;
         }
         return fallback;
     };
