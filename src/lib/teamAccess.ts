@@ -24,43 +24,82 @@ export interface LeadFilterFieldOption {
     field: string;
     label: string;
     values: { value: string; count: number }[];
+    leadCount: number; // quante lead hanno una risposta a questa domanda
+}
+
+// Risposte quasi uguali (es. con/senza emoji, "?" iniziale, spazi) → stessa chiave
+export function normalizeLeadValue(value: string): string {
+    return String(value || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+
+export interface LeadFilterValueGroup {
+    key: string;
+    label: string;      // variante più frequente
+    values: string[];   // tutte le varianti esatte (quelle salvate nel filtro)
+    count: number;
+}
+
+export function groupFilterValues(values: { value: string; count: number }[]): LeadFilterValueGroup[] {
+    const groups = new Map<string, LeadFilterValueGroup & { best: number }>();
+    for (const { value, count } of values) {
+        const key = normalizeLeadValue(value) || value;
+        const g = groups.get(key);
+        if (!g) {
+            groups.set(key, { key, label: value, values: [value], count, best: count });
+        } else {
+            if (!g.values.includes(value)) g.values.push(value);
+            g.count += count;
+            if (count > g.best) { g.best = count; g.label = value; }
+        }
+    }
+    return [...groups.values()].map(({ best, ...g }) => g).sort((a, b) => b.count - a.count);
 }
 
 export function buildLeadFilterOptions(leads: Pick<Lead, 'service' | 'data'>[], maxValues = 40): LeadFilterFieldOption[] {
-    const byField = new Map<string, { labels: Map<string, number>; values: Map<string, number> }>();
+    const byField = new Map<string, { labels: Map<string, number>; values: Map<string, number>; leads: number }>();
 
     const add = (field: string, label: string, value: string) => {
-        if (!byField.has(field)) byField.set(field, { labels: new Map(), values: new Map() });
+        if (!byField.has(field)) byField.set(field, { labels: new Map(), values: new Map(), leads: 0 });
         const entry = byField.get(field)!;
         entry.labels.set(label, (entry.labels.get(label) || 0) + 1);
         entry.values.set(value, (entry.values.get(value) || 0) + 1);
+        entry.leads++;
     };
 
     for (const lead of leads) {
         const service = String(lead.service || '').trim();
         if (service) add(SERVICE_FILTER_FIELD, 'Servizio', service);
+        const seen = new Set<string>(); // una lead conta una volta per domanda
         for (const [k, v] of Object.entries(lead.data || {})) {
             if (v === null || typeof v === 'object' || k.startsWith('_')) continue;
             const value = String(v).trim();
             if (!value || value.length > 120) continue;
             const field = normalizeLeadKey(k);
-            if (!field) continue;
+            if (!field || seen.has(field)) continue;
+            seen.add(field);
             add(field, k, value);
         }
     }
 
     const options: LeadFilterFieldOption[] = [];
-    for (const [field, { labels, values }] of byField) {
+    for (const [field, { labels, values, leads: leadCount }] of byField) {
         if (values.size < 2 || values.size > maxValues) continue;
-        // Etichetta più frequente tra le varianti del nome del campo
-        const label = [...labels.entries()].sort((a, b) => b[1] - a[1])[0][0];
+        // Etichetta leggibile: preferisce la variante scritta "a parole" (es. "Identificare il servizio"
+        // invece di "identificare_il_servizio"), altrimenti la più frequente resa leggibile
+        const sorted = [...labels.entries()].sort((a, b) => b[1] - a[1]).map(([l]) => l);
+        const readable = sorted.find(l => /\s/.test(l) && !/_/.test(l));
+        const fallback = sorted[0].replace(/_+/g, ' ').trim();
+        const label = readable || fallback.charAt(0).toUpperCase() + fallback.slice(1);
         options.push({
             field,
-            label: field === SERVICE_FILTER_FIELD ? 'Servizio' : label,
+            label: field === SERVICE_FILTER_FIELD ? 'Servizio (assegnato alla lead)' : label,
             values: [...values.entries()].map(([value, count]) => ({ value, count })).sort((a, b) => b.count - a.count),
+            leadCount,
         });
     }
-    return options.sort((a, b) => (a.field === SERVICE_FILTER_FIELD ? -1 : b.field === SERVICE_FILTER_FIELD ? 1 : a.label.localeCompare(b.label)));
+    // In cima le domande del modulo che parlano di "servizio", poi le più compilate; la colonna Servizio in fondo
+    const rank = (o: LeadFilterFieldOption) => (o.field === SERVICE_FILTER_FIELD ? 2 : /servizi/i.test(o.label) ? 0 : 1);
+    return options.sort((a, b) => rank(a) - rank(b) || b.leadCount - a.leadCount || a.label.localeCompare(b.label));
 }
 
 // Sezioni dell'app accessibili a un membro del team (null = titolare/admin: tutto)

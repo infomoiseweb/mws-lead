@@ -3,7 +3,7 @@ import { UserPlus, Pencil, Trash2, KeyRound, Loader2, Users, Filter, Wand2, Copy
 import Modal from '@components/ui/Modal';
 import ConfirmModal from '@components/ui/ConfirmModal';
 import { getTeamMembers, createTeamMember, updateTeamMember, setTeamMemberPassword, deleteTeamMember } from '@api/team';
-import { buildLeadFilterOptions } from '@lib/teamAccess';
+import { buildLeadFilterOptions, groupFilterValues, leadMatchesMemberFilter } from '@lib/teamAccess';
 import type { Client, ClientMember, ClientMemberPermissions, MemberLeadFilter } from '../../types';
 
 // Gestione del team dell'account (es. commerciali): la fa il titolare, non l'admin.
@@ -150,19 +150,26 @@ const TeamManager: React.FC<{ client: Client }> = ({ client }) => {
         setIsFormOpen(true);
     };
 
-    // Valori del campo scelto: quelli presenti nelle lead + quelli già salvati (anche se oggi nessuna lead li ha)
-    const currentFieldValues = useMemo(() => {
+    // Risposte della domanda scelta, raggruppate se quasi uguali (es. con/senza emoji):
+    // quelle presenti nelle lead + quelle già salvate (anche se oggi nessuna lead le ha)
+    const currentValueGroups = useMemo(() => {
         if (!form) return [];
         const option = filterOptions.find(o => o.field === form.filterField);
         const list = option ? [...option.values] : [];
         for (const v of form.filterValues) {
             if (!list.some(x => x.value === v)) list.push({ value: v, count: 0 });
         }
-        return list;
+        return groupFilterValues(list);
     }, [form, filterOptions]);
 
     const buildFilter = (f: FormState): MemberLeadFilter | null =>
         f.restrictLeads ? { field: f.filterField, label: f.filterLabel, values: f.filterValues } : null;
+
+    // Quante lead vede un membro con un certo filtro (sulle lead attuali dell'account)
+    const countVisible = (filter: MemberLeadFilter | null) =>
+        (client.leads || []).filter(l => leadMatchesMemberFilter(filter, l)).length;
+
+    const previewCount = useMemo(() => (form ? countVisible(buildFilter(form)) : 0), [form, client.leads]);
 
     const handleSave = async () => {
         if (!form) return;
@@ -239,7 +246,7 @@ const TeamManager: React.FC<{ client: Client }> = ({ client }) => {
     };
 
     const describeFilter = (f: MemberLeadFilter | null) =>
-        !f ? 'Tutte le lead' : `${f.label}: ${f.values.join(', ')}`;
+        !f ? 'Tutte le lead' : `${f.label}: ${groupFilterValues(f.values.map(v => ({ value: v, count: 1 }))).map(g => g.label).join(' · ')}`;
 
     if (isLoading) {
         return <div className="flex items-center text-sm text-slate-500"><Loader2 size={16} className="animate-spin mr-2" />Caricamento team…</div>;
@@ -276,6 +283,9 @@ const TeamManager: React.FC<{ client: Client }> = ({ client }) => {
                                             <p className="text-xs text-slate-600 dark:text-gray-300 mt-2 flex items-start gap-1">
                                                 <Filter size={12} className="mt-0.5 flex-shrink-0" />
                                                 <span className="break-words">{describeFilter(m.lead_filter)}</span>
+                                            </p>
+                                            <p className="text-xs font-semibold text-primary-600 dark:text-primary-400 mt-1">
+                                                Vede {countVisible(m.lead_filter)} lead su {(client.leads || []).length}
                                             </p>
                                             <div className="flex flex-wrap gap-1 mt-2">
                                                 {PERMISSIONS.filter(p => m[p.key]).map(p => (
@@ -355,11 +365,15 @@ const TeamManager: React.FC<{ client: Client }> = ({ client }) => {
                                     Solo alcune, in base a una risposta del modulo
                                 </label>
                             </div>
+                            <p className="text-sm font-semibold text-primary-600 dark:text-primary-400 mb-3">
+                                Con questa scelta vedrà {previewCount} lead su {(client.leads || []).length}
+                            </p>
                             {form.restrictLeads && (
                                 filterOptions.length === 0 && form.filterValues.length === 0 ? (
                                     <p className="text-sm text-slate-500">Non ci sono ancora lead da cui leggere le risposte.</p>
                                 ) : (
                                     <div className="space-y-3">
+                                        <label className="block text-sm font-medium">1. Scegli la domanda del modulo</label>
                                         <select
                                             value={form.filterField}
                                             onChange={e => {
@@ -371,27 +385,37 @@ const TeamManager: React.FC<{ client: Client }> = ({ client }) => {
                                             {!filterOptions.some(o => o.field === form.filterField) && form.filterField && (
                                                 <option value={form.filterField}>{form.filterLabel}</option>
                                             )}
-                                            {filterOptions.map(o => <option key={o.field} value={o.field}>{o.label}</option>)}
+                                            {filterOptions.map(o => <option key={o.field} value={o.field}>{o.label} ({o.leadCount} lead)</option>)}
                                         </select>
+                                        <label className="block text-sm font-medium pt-1">2. Spunta le risposte che può vedere</label>
                                         <div className="max-h-56 overflow-y-auto border border-slate-200 dark:border-slate-700 rounded-md divide-y divide-slate-100 dark:divide-slate-700">
-                                            {currentFieldValues.map(({ value, count }) => (
-                                                <label key={value} className="flex items-center justify-between gap-3 px-3 py-2 text-sm cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-700/50">
-                                                    <span className="flex items-center gap-2 min-w-0">
-                                                        <input
-                                                            type="checkbox"
-                                                            checked={form.filterValues.includes(value)}
-                                                            onChange={e => setForm({
-                                                                ...form,
-                                                                filterValues: e.target.checked
-                                                                    ? [...form.filterValues, value]
-                                                                    : form.filterValues.filter(v => v !== value),
-                                                            })}
-                                                        />
-                                                        <span className="break-words">{value}</span>
-                                                    </span>
-                                                    <span className="text-xs text-slate-500 flex-shrink-0">{count} lead</span>
-                                                </label>
-                                            ))}
+                                            {currentValueGroups.map(group => {
+                                                // Una riga per gruppo: spuntarla salva tutte le varianti (con/senza emoji…)
+                                                const checked = group.values.every(v => form.filterValues.includes(v));
+                                                return (
+                                                    <label key={group.key} className="flex items-center justify-between gap-3 px-3 py-2 text-sm cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-700/50">
+                                                        <span className="flex items-center gap-2 min-w-0">
+                                                            <input
+                                                                type="checkbox"
+                                                                checked={checked}
+                                                                onChange={e => setForm({
+                                                                    ...form,
+                                                                    filterValues: e.target.checked
+                                                                        ? [...new Set([...form.filterValues, ...group.values])]
+                                                                        : form.filterValues.filter(v => !group.values.includes(v)),
+                                                                })}
+                                                            />
+                                                            <span className="break-words">
+                                                                {group.label}
+                                                                {group.values.length > 1 && (
+                                                                    <span className="block text-xs text-slate-500">include {group.values.length} varianti della stessa risposta</span>
+                                                                )}
+                                                            </span>
+                                                        </span>
+                                                        <span className="text-xs text-slate-500 flex-shrink-0">{group.count} lead</span>
+                                                    </label>
+                                                );
+                                            })}
                                         </div>
                                         <p className="text-xs text-slate-500">
                                             Le lead che non hanno una delle risposte selezionate restano visibili solo a te.
