@@ -11,6 +11,14 @@ interface AddLeadOptions {
     isManual?: boolean;
 }
 
+// Messaggio leggibile quando le regole del team (RLS) bloccano un'operazione
+function friendlyLeadError(message: string): string {
+    if (/row-level security|violates row-level/i.test(message)) {
+        return 'Operazione non consentita: la lead non rientra tra quelle che puoi gestire.';
+    }
+    return message;
+}
+
 export async function addLead({ clientId, leadData, service, status, value, createdAt, isManual }: AddLeadOptions): Promise<Lead> {
     const payload: Record<string, any> = {
         client_id: clientId,
@@ -23,7 +31,7 @@ export async function addLead({ clientId, leadData, service, status, value, crea
     if (createdAt) payload.created_at = new Date(createdAt).toISOString();
 
     const { data, error } = await supabase.from('leads').insert(payload).select().single();
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(friendlyLeadError(error.message));
     const newLead = data as Lead;
 
     // Notifiche (non bloccante)
@@ -125,7 +133,7 @@ export async function updateHistoricalLead(
 
 export async function updateLead(_clientId: string, leadId: string, updates: Partial<Lead>): Promise<Lead> {
     const { data, error } = await supabase.from('leads').update(updates).eq('id', leadId).select('*, notes(*), appointments(*)').single();
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(friendlyLeadError(error.message));
     return data as Lead;
 }
 

@@ -30,6 +30,7 @@ import SocialPage from './src/pages/client/SocialPage';
 import TermsPublicPage from './src/pages/TermsPublicPage';
 import CookiePage from './src/pages/CookiePage';
 import CookieBanner from './src/components/ui/CookieBanner';
+import { memberCanAccessSection } from './src/lib/teamAccess';
 
 const ProtectedRoute: React.FC<{ children: React.ReactElement; role: 'admin' | 'client' }> = ({ children, role }) => {
     const { user } = useAuth();
@@ -42,6 +43,20 @@ const ProtectedRoute: React.FC<{ children: React.ReactElement; role: 'admin' | '
     if (user.role !== role) {
         const defaultPath = user.role === 'admin' ? '/admin/overview' : `/client/${user.id}/overview`;
         return <Navigate to={defaultPath} replace />;
+    }
+
+    // Membro del team (es. commerciale): solo il proprio spazio e le sezioni concesse dal titolare
+    if (user.member) {
+        const base = `/client/${user.id}`;
+        if (!location.pathname.startsWith(base)) {
+            return <Navigate to={`${base}/dashboard`} replace />;
+        }
+        const page = location.pathname.slice(base.length).split('/').filter(Boolean)[0] || 'overview';
+        const view = new URLSearchParams(location.search).get('view');
+        const section = page === 'dashboard' && view ? view : page;
+        if (!memberCanAccessSection(user.member, section)) {
+            return <Navigate to={`${base}/dashboard`} replace />;
+        }
     }
 
     return children;

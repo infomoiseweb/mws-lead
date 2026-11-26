@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase';
 import type { Client, Lead, AdSpend, Service } from '../types';
+import { getMemberContext } from './team';
 
 export async function createClient(params: {
     name: string;
@@ -103,8 +104,8 @@ export async function getClientOperatorsFlag(userId: string): Promise<boolean> {
 }
 
 export async function getClientByUserId(userId: string, startDate?: Date | null, endDate?: Date | null): Promise<Client | null> {
-    const { data: client, error } = await supabase.from('clients').select('*').eq('user_id', userId).single();
-    if (error || !client) return null;
+    const { data: client, error } = await supabase.from('clients').select('*').eq('user_id', userId).maybeSingle();
+    if (error || !client) return getClientForTeamMember(startDate, endDate);
 
     let q = supabase.from('leads').select('*, notes(*), appointments(*), payment_plans(id)').eq('client_id', client.id).order('created_at', { ascending: false }).limit(10000);
     if (startDate) q = q.gte('created_at', startDate.toISOString());
@@ -122,6 +123,36 @@ export async function getClientByUserId(userId: string, startDate?: Date | null,
     })) as Lead[];
 
     return { ...unpackMwsSettings(client), leads: mappedLeads, adSpends: (adSpends || []) as AdSpend[] } as Client;
+}
+
+// Account visto da un membro del team (es. commerciale): solo dati non sensibili,
+// lead già filtrate dal database (RLS), nessuna spesa pubblicitaria, permessi = quelli
+// del titolare combinati con quelli del membro.
+async function getClientForTeamMember(startDate?: Date | null, endDate?: Date | null): Promise<Client | null> {
+    const ctx = await getMemberContext().catch(() => null);
+    if (!ctx?.client || !ctx.member.active) return null;
+    const { member, client } = ctx;
+
+    let q = supabase.from('leads').select('*, notes(*), appointments(*)').eq('client_id', client.id).order('created_at', { ascending: false }).limit(10000);
+    if (startDate) q = q.gte('created_at', startDate.toISOString());
+    if (endDate) q = q.lte('created_at', endDate.toISOString());
+    const { data: leads } = await q;
+
+    const mappedLeads = (leads || []).map((l: any) => ({ ...l, has_payment_plan: false, is_manual: !!l.is_manual })) as Lead[];
+
+    return {
+        ...unpackMwsSettings(client as any),
+        can_delete_leads: !!client.can_delete_leads && member.can_delete_leads,
+        can_edit_leads: !!client.can_edit_leads && member.can_edit_leads,
+        mail_marketing_enabled: false,
+        installments_enabled: false,
+        meta_enabled: false,
+        operators_enabled: false,
+        google_calendar_enabled: false,
+        member,
+        leads: mappedLeads,
+        adSpends: [],
+    } as Client;
 }
 
 export async function addClientForExistingUser(

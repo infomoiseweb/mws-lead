@@ -123,7 +123,12 @@ const QuotesPage: React.FC = () => {
             filtered = filtered.filter(q => q.status === statusFilter);
         }
 
-        if (!isAdmin && user) {
+        if (!isAdmin && user?.member) {
+            // Membro del team: solo i preventivi delle lead che può vedere
+            const memberClient = clients.find(c => c.id === user.member!.client_id);
+            const visibleLeadIds = new Set((memberClient?.leads || []).map(l => l.id));
+            filtered = filtered.filter(q => q.client_id === user.member!.client_id && !!q.lead_id && visibleLeadIds.has(q.lead_id));
+        } else if (!isAdmin && user) {
             const clientForUser = clients.find(c => c.user_id === user.id);
             if (clientForUser) {
                 filtered = filtered.filter(q => q.client_id === clientForUser.id);

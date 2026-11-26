@@ -1058,10 +1058,16 @@ const LeadDetailModal: React.FC<LeadDetailModalProps> = ({ isOpen, onClose, lead
     const techDataEntries = Object.entries(lead.data).filter(([key]) => technicalFields.includes(key));
     const allSortedEntries = [...mainDataEntries, ...techDataEntries];
     
+    // Membro del team (es. commerciale): rispetta i permessi decisi dal titolare
+    const member = client?.member;
+    const memberCanEdit = !member || member.can_edit_leads;
+    const memberCanAdd = !member || member.can_add_leads;
+    const memberCanQuote = !member || member.can_manage_quotes;
+
     const tabs = [
         { id: 'dati', label: t('component_leadDetailModal.tab_data'), icon: <Info size={16} className="mr-2" /> },
         { id: 'riepilogo', label: t('component_leadDetailModal.tab_summary'), icon: <Briefcase size={16} className="mr-2" /> },
-        ...(isFacchetti ? [{ id: 'preventivi', label: 'Preventivi', icon: <FileText size={16} className="mr-2" /> }] : []),
+        ...(isFacchetti && memberCanQuote ? [{ id: 'preventivi', label: 'Preventivi', icon: <FileText size={16} className="mr-2" /> }] : []),
         { id: 'genera', label: t('component_leadDetailModal.tab_generate'), icon: <Sparkles size={16} className="mr-2" /> },
         ...(isFacchetti ? [{ id: 'fissa_appuntamento', label: t('component_leadDetailModal.tab_appointment'), icon: <Calendar size={16} className="mr-2" /> }] : []),
         ...(isFacchetti ? [{ id: 'appuntamenti', label: t('component_leadDetailModal.tab_appointments_list'), icon: <Clock size={16} className="mr-2" /> }] : []),
@@ -1343,12 +1349,14 @@ const LeadDetailModal: React.FC<LeadDetailModalProps> = ({ isOpen, onClose, lead
                                         <span className="text-sm font-medium text-slate-800 dark:text-gray-100">
                                             {lead.service || <span className="text-gray-400 dark:text-gray-500">{t('component_leadDetailModal.not_specified')}</span>}
                                         </span>
+                                        {memberCanEdit && (
                                         <button
                                             onClick={() => { setPendingService(lead.service || ''); setEditingService(true); }}
                                             className="text-xs text-primary-500 hover:text-primary-700 underline underline-offset-2 transition"
                                         >
                                             {lead.service ? 'Cambia' : 'Assegna'}
                                         </button>
+                                        )}
                                     </div>
                                 )}
                             </div>
@@ -1846,7 +1854,9 @@ const LeadDetailModal: React.FC<LeadDetailModalProps> = ({ isOpen, onClose, lead
                                                         <p className="text-xs text-gray-500 dark:text-gray-400">{new Date(hLead.created_at).toLocaleString('it-IT')}</p>
                                                     </div>
                                                     <div className="flex items-center space-x-1 flex-shrink-0">
+                                                        {memberCanEdit && (
                                                         <button onClick={() => setEditingHistoricalLead(hLead)} className="p-1.5 text-gray-400 hover:text-primary-500 rounded-full" aria-label="Modifica"><Edit size={14} /></button>
+                                                        )}
                                                         {client?.can_delete_leads && (
                                                             <button onClick={() => handleDeleteHistorical(hLead.id)} className="p-1.5 text-gray-400 hover:text-red-500 rounded-full" aria-label="Elimina"><Trash2 size={14} /></button>
                                                         )}
@@ -1870,7 +1880,7 @@ const LeadDetailModal: React.FC<LeadDetailModalProps> = ({ isOpen, onClose, lead
                                         <p className="text-sm text-gray-500 text-center py-4">Nessuno storico trovato per questo cliente.</p>
                                     )}
                                 </div>
-                                {onHistoricalLeadAdded && (
+                                {onHistoricalLeadAdded && memberCanAdd && (
                                     <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-700">
                                         <h4 className="text-md font-semibold text-slate-800 dark:text-white mb-3">
                                             Aggiungi Lavoro Manualmente

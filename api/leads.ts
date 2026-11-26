@@ -69,7 +69,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         if (!leadId) return res.status(400).json({ error: 'lead_id mancante' });
 
         // Verifica che la lead esista e recupera il client
-        const { data: lead } = await supabaseAdmin.from('leads').select('id, client_id').eq('id', leadId).single();
+        const { data: lead } = await supabaseAdmin.from('leads').select('id, client_id, service, data').eq('id', leadId).single();
         if (!lead) return res.status(404).json({ error: 'Lead non trovata' });
 
         // Verifica che il cliente abbia can_delete_leads oppure sia admin
@@ -77,7 +77,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const isOwner = clientRow?.user_id === user.id;
         const isAdmin = (user.user_metadata?.role === 'admin') || (user.app_metadata?.role === 'admin');
 
-        if (!isAdmin && (!isOwner || !clientRow?.can_delete_leads)) {
+        // Membro del team: serve il permesso del titolare, il proprio permesso e la lead nel suo filtro
+        let isAllowedMember = false;
+        if (!isAdmin && !isOwner && clientRow?.can_delete_leads) {
+            const { data: member } = await supabaseAdmin
+                .from('client_members')
+                .select('active, can_delete_leads, lead_filter')
+                .eq('user_id', user.id)
+                .eq('client_id', lead.client_id)
+                .maybeSingle();
+            isAllowedMember = !!member?.active && !!member.can_delete_leads && memberLeadVisible(member.lead_filter, lead);
+        }
+
+        if (!isAdmin && !isAllowedMember && (!isOwner || !clientRow?.can_delete_leads)) {
             return res.status(403).json({ error: 'Non hai il permesso di eliminare questa lead' });
         }
 
@@ -167,4 +179,21 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         lead_id: newLead.id,
         message: `Lead salvata per "${clientRecord.name}".`
     });
+}
+
+// Stessa regola della funzione SQL public.member_lead_visible
+function normalizeLeadKey(k: string): string {
+    return String(k || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function memberLeadVisible(
+    filter: { field?: string; values?: string[] } | null,
+    lead: { service?: string | null; data?: Record<string, unknown> | null }
+): boolean {
+    const values = (filter?.values || []).map(v => String(v).trim());
+    if (!filter?.field || values.length === 0) return true;
+    if (filter.field === '__service__') return values.includes(String(lead.service || '').trim());
+    return Object.entries(lead.data || {}).some(([k, v]) =>
+        normalizeLeadKey(k) === filter.field && v !== null && typeof v !== 'object' && values.includes(String(v).trim())
+    );
 }

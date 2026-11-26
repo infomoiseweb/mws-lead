@@ -73,6 +73,8 @@ const CalendarPage: React.FC = () => {
             // 1. L'appuntamento è collegato al suo record cliente
             // 2. L'appuntamento è uno "generale" creato da lui stesso
             const clientUserId = app.clients?.user_id;
+            // Membro del team: appuntamenti dell'account (il database mostra solo quelli delle sue lead)
+            if (user.member) return app.client_id === user.member.client_id || (app.client_id === null && app.user_id === user.id);
             return clientUserId === user.id || (app.client_id === null && app.user_id === user.id);
         });
     }, [appointments, isAdmin, selectedClientId, user]);

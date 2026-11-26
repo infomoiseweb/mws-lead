@@ -19,6 +19,8 @@ export interface User {
     phone?: string;
     status: 'active' | 'suspended';
     created_at?: string;
+    // Presente se l'utente è un membro del team di un cliente (non il titolare)
+    member?: ClientMember | null;
 }
 
 export interface Notification {
@@ -277,6 +279,8 @@ export interface Client {
     distance_settings?: DistanceSettings;
     installments_enabled?: boolean;
     operators_enabled?: boolean;
+    // Presente quando l'account è aperto da un membro del team (es. commerciale)
+    member?: ClientMember;
     // These are loaded separately
     leads: Lead[];
     adSpends?: AdSpend[];
@@ -285,6 +289,34 @@ export interface Client {
 // ============================================================
 // Operators
 // ============================================================
+
+// ─── Team del cliente (es. commerciali) ───────────────────────────────────────
+// Filtro lead del membro: field = chiave normalizzata del campo del modulo
+// (es. "identificareilservizio") oppure "__service__" per la colonna servizio.
+export interface MemberLeadFilter {
+    field: string;
+    label: string;
+    values: string[];
+}
+
+export interface ClientMemberPermissions {
+    can_add_leads: boolean;
+    can_edit_leads: boolean;
+    can_delete_leads: boolean;
+    can_manage_quotes: boolean;
+    can_view_calendar: boolean;
+    can_view_stats: boolean;
+}
+
+export interface ClientMember extends ClientMemberPermissions {
+    id: string;
+    client_id: string;
+    name: string;
+    email: string;
+    active: boolean;
+    lead_filter: MemberLeadFilter | null;
+    created_at: string;
+}
 
 export interface Operator {
     id: string;

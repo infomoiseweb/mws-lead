@@ -41,7 +41,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // possa accedervi (proprietario del cliente oppure admin).
     const { data: quote, error: quoteError } = await supabaseAdmin
         .from('quotes')
-        .select('id, client_id')
+        .select('id, client_id, lead_id')
         .eq('id', quoteId)
         .eq('client_id', clientId)
         .single();
@@ -64,7 +64,21 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const isOwner = clientRow?.user_id === user.id;
     const isAdmin = userRow?.role === 'admin';
+    // Membro del team con permesso "preventivi" e lead nel suo filtro
+    let isAllowedMember = false;
     if (!isOwner && !isAdmin) {
+        const { data: member } = await supabaseAdmin
+            .from('client_members')
+            .select('active, can_manage_quotes, lead_filter')
+            .eq('user_id', user.id)
+            .eq('client_id', clientId)
+            .maybeSingle();
+        if (member?.active && member.can_manage_quotes && quote.lead_id) {
+            const { data: lead } = await supabaseAdmin.from('leads').select('service, data').eq('id', quote.lead_id).single();
+            isAllowedMember = !!lead && memberLeadVisible(member.lead_filter, lead);
+        }
+    }
+    if (!isOwner && !isAdmin && !isAllowedMember) {
         return res.status(403).json({ error: 'Non autorizzato' });
     }
 
@@ -96,4 +110,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     return res.status(500).json({ error: 'Impossibile generare un link univoco, riprova.' });
+}
+
+// Stessa regola della funzione SQL public.member_lead_visible
+function memberLeadVisible(
+    filter: { field?: string; values?: string[] } | null,
+    lead: { service?: string | null; data?: Record<string, unknown> | null }
+): boolean {
+    const norm = (k: string) => String(k || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const values = (filter?.values || []).map(v => String(v).trim());
+    if (!filter?.field || values.length === 0) return true;
+    if (filter.field === '__service__') return values.includes(String(lead.service || '').trim());
+    return Object.entries(lead.data || {}).some(([k, v]) =>
+        norm(k) === filter.field && v !== null && typeof v !== 'object' && values.includes(String(v).trim())
+    );
 }

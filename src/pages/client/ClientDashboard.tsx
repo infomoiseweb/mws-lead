@@ -739,9 +739,11 @@ const ClientDashboard: React.FC = () => {
             // Registra log se c'è cambio stato — usa l'operatore di sessione se disponibile
             if (updates.status && updates.status !== lead.status) {
                 const { logStatusChange } = await import('@api/operators');
+                // Membro del team: nello storico compare il suo nome
+                const actorName = client.member?.name || activeOperator?.name || null;
                 await logStatusChange(
                     leadId, client.id, updates.status, lead.status,
-                    activeOperator?.id || null, activeOperator?.name || null
+                    client.member ? null : (activeOperator?.id || null), actorName
                 ).catch(() => {});
                 // Aggiorna la mappa in tempo reale — pulisce se si torna a "Nuovo"
                 if (updates.status === 'Nuovo') {
@@ -780,7 +782,11 @@ const ClientDashboard: React.FC = () => {
         }
     };
     
-    const canEditLead = (lead: Lead) => lead.is_manual || !!client?.can_edit_leads;
+    // Membro del team: serve anche il suo permesso "modifica dati" (client.can_edit_leads è già combinato)
+    const canEditLead = (lead: Lead) => client?.member
+        ? client.member.can_edit_leads && (lead.is_manual || !!client.can_edit_leads)
+        : lead.is_manual || !!client?.can_edit_leads;
+    const canAddLeads = !client?.member || client.member.can_add_leads;
 
     const handleStartEdit = (e: React.MouseEvent, lead: Lead) => {
         e.stopPropagation();
@@ -1134,10 +1140,12 @@ const ClientDashboard: React.FC = () => {
                             >
                                 <RefreshCw size={16} className={isRefreshing ? 'animate-spin' : ''} />
                             </button>
+                            {canAddLeads && (
                             <button onClick={() => setIsLeadModalOpen(true)} className="flex items-center bg-primary-600 text-white px-4 py-2 rounded-lg shadow hover:bg-primary-700 transition-colors">
                                 <Plus size={16} className="mr-2"/>
                                 Aggiungi Lead
                             </button>
+                            )}
                         </div>
                     </div>
                     {filtersVisible && (

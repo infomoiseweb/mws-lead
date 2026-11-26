@@ -1,6 +1,7 @@
 import React, { createContext, useState, useContext, useEffect, ReactNode } from 'react';
 import type { User } from '../types';
 import { supabase } from '../lib/supabase';
+import { getMemberContext } from '../api/team';
 
 interface AuthContextType {
     user: User | null;
@@ -21,7 +22,14 @@ async function fetchUserProfile(userId: string): Promise<User | null> {
         .single();
 
     if (error || !profile) return null;
-    return profile as User;
+    const user = profile as User;
+
+    // Membro del team di un cliente (es. commerciale): carica i permessi decisi dal titolare
+    if (user.role === 'client') {
+        const ctx = await getMemberContext().catch(() => null);
+        user.member = ctx?.member ?? null;
+    }
+    return user;
 }
 
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
@@ -62,6 +70,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         if (profile.status === 'suspended') {
             await supabase.auth.signOut();
             throw new Error('Questo account è stato sospeso.');
+        }
+        if (profile.member && !profile.member.active) {
+            await supabase.auth.signOut();
+            throw new Error('Il tuo accesso è stato disattivato dal titolare dell\'account.');
         }
 
         setUser(profile);

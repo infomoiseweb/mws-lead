@@ -4,6 +4,7 @@ import { useAuth } from '@contexts/AuthContext';
 import { useTranslation } from 'react-i18next';
 import { getClientMailMarketingFlag, getClientInstallmentsFlag, getClientMetaFlag } from '@api/clients';
 import { useOperatorSession } from '@hooks/useOperatorSession';
+import { memberCanAccessSection } from '@lib/teamAccess';
 import {
     LogOut, User as UserIcon, LayoutGrid, List, Users, BarChart3, DollarSign,
     FileCode, Activity, Calendar, FileText, ChevronsLeft, ChevronsRight, Plug, Send, Layers, Share2
@@ -21,6 +22,7 @@ interface NavItem {
     label: string;
     isActive: (pathname: string, search: string) => boolean;
     end?: boolean;
+    section?: string; // usato per nascondere le sezioni non concesse ai membri del team
 }
 
 const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle, onNavigate }) => {
@@ -122,79 +124,92 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle, onNavigate }) =>
     const clientItems: NavItem[] = [
         {
             to: `/client/${userId}/overview`,
+            section: 'overview',
             icon: <LayoutGrid size={20} />,
             label: t('nav_overview'),
             isActive: (pathname) => pathname === `/client/${userId}/overview`,
         },
         {
             to: `/client/${userId}/dashboard`,
+            section: 'leads',
             icon: <List size={20} />,
             label: t('nav_my_leads'),
             isActive: (pathname, search) => pathname === `/client/${userId}/dashboard` && !search.includes('view=live') && !search.includes('view=spese') && !search.includes('view=integrazioni'),
         },
         {
             to: `/client/${userId}/calendar`,
+            section: 'calendar',
             icon: <Calendar size={20} />,
             label: t('nav_calendar'),
             isActive: (pathname) => pathname === `/client/${userId}/calendar`,
         },
         {
             to: `/client/${userId}/quotes`,
+            section: 'quotes',
             icon: <FileText size={20} />,
             label: t('nav_quotes'),
             isActive: (pathname) => pathname === `/client/${userId}/quotes`,
         },
         {
             to: `/client/${userId}/dashboard?view=live`,
+            section: 'live',
             icon: <Activity size={20} />,
             label: t('nav_live_overview'),
             isActive: (pathname, search) => pathname === `/client/${userId}/dashboard` && search.includes('view=live'),
         },
         {
             to: `/client/${userId}/dashboard?view=spese`,
+            section: 'spese',
             icon: <DollarSign size={20} />,
             label: t('nav_ad_expenses'),
             isActive: (pathname, search) => pathname === `/client/${userId}/dashboard` && search.includes('view=spese'),
         },
         {
             to: `/client/${userId}/dashboard?view=integrazioni`,
+            section: 'integrazioni',
             icon: <Plug size={20} />,
             label: t('nav_integrations'),
             isActive: (pathname, search) => pathname === `/client/${userId}/dashboard` && search.includes('view=integrazioni'),
         },
         ...(mailMarketingEnabled ? [{
             to: `/client/${userId}/mail-marketing`,
+            section: 'mail-marketing',
             icon: <Send size={20} />,
             label: t('nav_mail_marketing'),
             isActive: (pathname: string) => pathname === `/client/${userId}/mail-marketing`,
         }] : []),
         ...(installmentsEnabled ? [{
             to: `/client/${userId}/installments`,
+            section: 'installments',
             icon: <Layers size={20} />,
             label: 'Rate',
             isActive: (pathname: string) => pathname === `/client/${userId}/installments`,
         }] : []),
         ...(metaEnabled ? [{
             to: `/client/${userId}/social`,
+            section: 'social',
             icon: <Share2 size={20} />,
             label: 'Social',
             isActive: (pathname: string) => pathname === `/client/${userId}/social`,
         }] : []),
         {
             to: `/client/${userId}/analytics`,
+            section: 'analytics',
             icon: <BarChart3 size={20} />,
             label: t('nav_data_analysis'),
             isActive: (pathname) => pathname === `/client/${userId}/analytics`,
         },
         {
             to: `/client/${userId}/revenue`,
+            section: 'revenue',
             icon: <DollarSign size={20} />,
             label: t('nav_mws_revenue'),
             isActive: (pathname) => pathname === `/client/${userId}/revenue`,
         },
     ];
 
-    const items = isAdmin ? adminItems : clientItems;
+    const member = user?.member;
+    const items = isAdmin ? adminItems : clientItems.filter(item => memberCanAccessSection(member, item.section || ''));
 
     const baseLinkClasses = "flex items-center rounded-lg text-sm font-medium transition-colors duration-150 text-slate-300 hover:bg-slate-800 hover:text-white";
     const activeLinkClasses = "bg-primary-600 text-white shadow-sm hover:bg-primary-600";
@@ -284,7 +299,7 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle, onNavigate }) =>
                     {!collapsed && (
                         <div className="ml-2.5 overflow-hidden">
                             <p className="text-sm font-semibold truncate">{user?.username}</p>
-                            <p className="text-xs text-slate-400 capitalize">{user?.role}</p>
+                            <p className="text-xs text-slate-400 capitalize">{member ? 'Team' : user?.role}</p>
                         </div>
                     )}
                 </div>

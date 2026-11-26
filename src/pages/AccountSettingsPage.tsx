@@ -2,9 +2,10 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@contexts/AuthContext';
 import * as ApiService from '@api';
-import { Settings, User, Mail, Phone, Lock, AlertTriangle, Trash2, CheckCircle, MessageSquare } from 'lucide-react';
+import { Settings, User, Mail, Phone, Lock, AlertTriangle, Trash2, CheckCircle, MessageSquare, Users } from 'lucide-react';
 import type { Client, MessageTemplate } from '../types';
 import MessageTemplatesSettings from '@components/ui/MessageTemplatesSettings';
+import TeamManager from '@components/ui/TeamManager';
 
 const Card: React.FC<{ title: string; icon: React.ReactNode; children: React.ReactNode }> = ({ title, icon, children }) => (
     <div className="bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
@@ -208,13 +209,20 @@ const AccountSettingsPage: React.FC = () => {
                 </form>
             </Card>
 
-            {user?.role === 'client' && clientData && (
+            {user?.role === 'client' && clientData && !user.member && (
                 <Card title="Modelli Messaggi" icon={<MessageSquare className="text-primary-500 dark:text-primary-400" />}>
                     <MessageTemplatesSettings client={clientData} onSave={handleSaveTemplates} />
                 </Card>
             )}
 
-            {user?.role === 'client' && (
+            {/* Team dell'account (es. commerciali): solo il titolare lo gestisce */}
+            {user?.role === 'client' && clientData && !user.member && (
+                <Card title="Il mio team" icon={<Users className="text-primary-500 dark:text-primary-400" />}>
+                    <TeamManager client={clientData} />
+                </Card>
+            )}
+
+            {user?.role === 'client' && !user.member && (
                 <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-500/30 p-6 rounded-xl shadow-xl">
                     <h3 className="text-xl font-semibold text-red-800 dark:text-red-300 flex items-center"><AlertTriangle className="mr-2"/> Area Pericolosa</h3>
                     <p className="mt-2 text-sm text-red-700 dark:text-red-400">L'eliminazione del tuo account è un'azione irreversibile. Tutti i tuoi dati, inclusi i lead, verranno cancellati in modo permanente.</p>
