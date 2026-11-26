@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { UserPlus, Pencil, Trash2, KeyRound, Loader2, Users, Filter } from 'lucide-react';
+import { UserPlus, Pencil, Trash2, KeyRound, Loader2, Users, Filter, Wand2, Copy, Check } from 'lucide-react';
 import Modal from '@components/ui/Modal';
 import ConfirmModal from '@components/ui/ConfirmModal';
 import { getTeamMembers, createTeamMember, updateTeamMember, setTeamMemberPassword, deleteTeamMember } from '@api/team';
@@ -37,6 +37,53 @@ interface FormState {
     filterValues: string[];
     permissions: ClientMemberPermissions;
 }
+
+// Password consigliata: 14 caratteri casuali (crypto), senza caratteri ambigui (0/O, 1/l/I),
+// con almeno una maiuscola, una minuscola, un numero e un simbolo
+function generatePassword(length = 14): string {
+    const sets = ['ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnpqrstuvwxyz', '23456789', '!@#$%&*?'];
+    const all = sets.join('');
+    const rand = (max: number) => {
+        const buf = new Uint32Array(1);
+        crypto.getRandomValues(buf);
+        return buf[0] % max;
+    };
+    const chars = sets.map(set => set[rand(set.length)]);
+    while (chars.length < length) chars.push(all[rand(all.length)]);
+    for (let i = chars.length - 1; i > 0; i--) {
+        const j = rand(i + 1);
+        [chars[i], chars[j]] = [chars[j], chars[i]];
+    }
+    return chars.join('');
+}
+
+// Campo password con "Genera" (password consigliata) e "Copia" (da mandare al membro)
+const PasswordField: React.FC<{ value: string; onChange: (v: string) => void }> = ({ value, onChange }) => {
+    const [copied, setCopied] = useState(false);
+    const copy = async () => {
+        if (!value) return;
+        try {
+            await navigator.clipboard.writeText(value);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        } catch {
+            alert('Copia non riuscita: seleziona la password e copiala a mano.');
+        }
+    };
+    return (
+        <div className="space-y-2">
+            <input value={value} onChange={e => onChange(e.target.value)} className={`${inputClass} font-mono`} type="text" autoComplete="new-password" placeholder="Almeno 8 caratteri" />
+            <div className="flex gap-2">
+                <button type="button" onClick={() => onChange(generatePassword())} className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-600 hover:border-primary-500 hover:text-primary-600">
+                    <Wand2 size={13} /> Genera password
+                </button>
+                <button type="button" onClick={copy} disabled={!value} className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-600 hover:border-primary-500 hover:text-primary-600 disabled:opacity-50">
+                    {copied ? <><Check size={13} className="text-green-500" /> Copiata</> : <><Copy size={13} /> Copia</>}
+                </button>
+            </div>
+        </div>
+    );
+};
 
 const inputClass = 'w-full px-3 py-2 bg-slate-100 dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary-500';
 
@@ -291,7 +338,7 @@ const TeamManager: React.FC<{ client: Client }> = ({ client }) => {
                             {!editing && (
                                 <div>
                                     <label className="block text-sm font-medium mb-1">Password (min. 8 caratteri)</label>
-                                    <input value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} className={inputClass} type="text" autoComplete="new-password" />
+                                    <PasswordField value={form.password} onChange={v => setForm({ ...form, password: v })} />
                                 </div>
                             )}
                         </div>
@@ -399,7 +446,8 @@ const TeamManager: React.FC<{ client: Client }> = ({ client }) => {
                 }
             >
                 <div className="space-y-2">
-                    <input value={newPassword} onChange={e => setNewPassword(e.target.value)} className={inputClass} type="text" autoComplete="new-password" placeholder="Almeno 8 caratteri" />
+                    <PasswordField value={newPassword} onChange={setNewPassword} />
+                    <p className="text-xs text-slate-500">Copia la password prima di confermare e mandala a {passwordFor?.name || 'il membro'}.</p>
                     {passwordMsg && <p className="text-sm text-red-500">{passwordMsg}</p>}
                 </div>
             </Modal>
